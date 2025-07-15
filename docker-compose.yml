@@ -1,0 +1,26 @@
+services:
+  claude-bridge:
+    build: .
+    ports:
+      - "${CLAUDE_BRIDGE_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      - CLAUDE_BRIDGE_API_KEY=${CLAUDE_BRIDGE_API_KEY}
+      - CLAUDE_BRIDGE_API_URL=${CLAUDE_BRIDGE_API_URL:-https://api.openai.com/v1}
+      - CLAUDE_BRIDGE_MODEL=${CLAUDE_BRIDGE_MODEL:-gpt-4}
+      - NODE_ENV=${NODE_ENV:-production}
+    command: >
+      node dist/index.js 
+      -u ${CLAUDE_BRIDGE_API_URL:-https://api.openai.com/v1}
+      -m ${CLAUDE_BRIDGE_MODEL:-gpt-4}
+      -k ${CLAUDE_BRIDGE_API_KEY}
+      -p 8000
+      --host 0.0.0.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
